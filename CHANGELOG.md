@@ -7,6 +7,25 @@ Versions follow [Semantic Versioning](https://semver.org/): a major version chan
 something you set up yourself (a mod or layout name, a shortcut, a `keys.json` entry),
 so read its notes before updating.
 
+## 1.0.1 — 2026-12-04
+
+### Security
+
+- A folder's own git config can no longer make the panel run a command. A copied or
+  downloaded folder can bring a `.git/config` that names programs (filters, an `ext::` or
+  ssh fetch in a partial clone, a gpg program, a submodule's own filters), and the panel
+  runs git in the shown folder every few seconds. Update if you browse folders you didn't
+  clone yourself. Thanks to @evilsquid888 and @PabloSanchez87 for reporting it.
+
+### Changed
+
+- A submodule with uncommitted changes inside is no longer marked as changed; one on
+  another commit still is. Git no longer goes inside submodules at all.
+
+### Fixed
+
+- Links in a document open on WSL (`wslview`, or the Windows default browser). (#2)
+
 ## 1.0.0 — 2026-11-06
 
 First tagged version.
