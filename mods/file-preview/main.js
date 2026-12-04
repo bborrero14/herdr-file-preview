@@ -162,6 +162,14 @@ function syntax() {
   return { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 };
 }
 
+// In WSL, xdg-open can't reach the Windows browser (and fails silently): there the link goes to wslview
+// (wslu) or rundll32's FileProtocolHandler, which hands it to Windows as is (cmd.exe's start would read
+// & in it as a command separator). Elsewhere xdg-open, in the background (some handlers return only
+// when the browser closes).
+const OPEN_URL = 'if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then ' +
+  'command -v wslview >/dev/null 2>&1 && exec wslview "$1" >/dev/null 2>&1; exec rundll32.exe url.dll,FileProtocolHandler "$1" >/dev/null 2>&1; ' +
+  'fi; xdg-open "$1" >/dev/null 2>&1 &';
+
 export default class FilePreview extends View {
   init(_props, cx) {
     const p = props() ?? {};
@@ -1351,7 +1359,7 @@ export default class FilePreview extends View {
 
   link(url, cx) {
     if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^file:/i.test(url)) {
-      if (/^(https?|mailto):/i.test(url) && !this.ctx.on) exec(window()?.platform === "linux" ? "xdg-open" : "open", [url]).catch(() => {});
+      if (/^(https?|mailto):/i.test(url) && !this.ctx.on) (window()?.platform === "macos" ? exec("open", [url]) : exec("sh", ["-c", OPEN_URL, "fp", url])).catch(() => {});
       return;
     }
     let path = url.replace(/^file:\/\//i, "").split("#")[0];
