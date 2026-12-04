@@ -28,7 +28,7 @@ const SIG_ONLY = GIT + '; r=$1; command -v git >/dev/null 2>&1 || exit 4; ' + SI
 // $1 root, $2 sha. Header \1 name-status \1 numstat \1 patch (against the first parent; capped in bytes).
 const SHOW = GIT + '; r=$1; s=$2; command -v git >/dev/null 2>&1 || exit 4; '
   + 'g show -s --no-color --format="%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%B" "$s" || exit 5; printf "\\001"; '
-  + 'set -- --format= --diff-merges=first-parent -M --no-color --no-ext-diff --no-textconv; '
+  + 'set -- --format= --diff-merges=first-parent -M --no-color --no-ext-diff --no-textconv --submodule=short; '
   + 'g show "$@" --name-status -z "$s"; printf "\\001"; g show "$@" --numstat -z "$s"; printf "\\001"; '
   + 'g show "$@" --patch "$s" | head -c ' + DIFF_BYTES;
 
@@ -37,10 +37,11 @@ const SHOW = GIT + '; r=$1; s=$2; command -v git >/dev/null 2>&1 || exit 4; '
 // when the files differ, so the exit code says nothing past "git is there".
 const CHANGE = GIT + '; r=$1; command -v git >/dev/null 2>&1 || exit 4; '
   + 'case $2 in staged) set -- --cached -M -- ":(top)$3" ${5:+":(top)$5"};; unstaged) set -- -- ":(top)$3";; *) set -- --no-index -- /dev/null "$4";; esac; '
-  + 'set -- --no-color --no-ext-diff --no-textconv "$@"; g diff --numstat -z "$@"; printf "\\001"; g diff "$@" | head -c ' + DIFF_BYTES + '; exit 0';
+  + 'set -- --no-color --no-ext-diff --no-textconv --ignore-submodules=dirty --submodule=short "$@"; g diff --numstat -z "$@"; printf "\\001"; g diff "$@" | head -c ' + DIFF_BYTES + '; exit 0';
 
-// $1 root, $2 "<rev>:<repo path>". The file's bytes, capped.
-const CAT = GIT + '; r=$1; command -v git >/dev/null 2>&1 || exit 4; g cat-file -e "$2" 2>/dev/null || exit 5; g show "$2" | head -c ' + (LIMIT + 1);
+// $1 root, $2 "<rev>:<repo path>". The file's bytes, capped. A path that names a submodule resolves to a
+// commit, which `show` prints with its patch, hence the diff switches.
+const CAT = GIT + '; r=$1; command -v git >/dev/null 2>&1 || exit 4; g cat-file -e "$2" 2>/dev/null || exit 5; g show --no-ext-diff --no-textconv --submodule=short "$2" | head -c ' + (LIMIT + 1);
 
 /** "HEAD -> main, tag: v1, origin/main" → [{ name, kind: "branch" | "remote" | "tag" | "head", current, remote? }]. */
 export function parseRefs(d, remotes) {
